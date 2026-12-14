@@ -7,7 +7,10 @@ description: The user's MAIN talking-head style, done in bulk. White serif-caps 
 
 Confirmed taste (do not re-ask): white everywhere (hook, captions, card edge); **no shadows** (the hook only gets a soft top scrim so hairlines stay readable); no SFX at all; light grade only; text hook for every video; a photo card changing about every 3 s; zoom in / zoom out for focus.
 
-## Font
+## Font (FINAL: Poppins)
+User rejected the serif hooks twice ("I don't like it at all. Poppins, simple, heavy, bold"). Hook = **Poppins Bold caps, white, STATIC** (no pop-in, no fade, no animation on ANY text, captions included); captions = Poppins SemiBold ~50 px, white, no shadow. Fonts in `video-toolkit/workflow/fonts/`. The notes below about Luxena/Bodoni/Playfair are history only.
+
+### History
 User's reference photo = **Luxena** (tall, high-contrast Didone caps, "best serif font"). Luxena is not installed; the closest free match is **Bodoni Moda 700 (opsz 96)**, caps, condensed 90 %. File: `video-toolkit/workflow/fonts/BodoniModa.ttf`. Captions: Inter SemiBold ~50 px, plain white.
 
 ## Pipeline (one command per batch)
@@ -29,3 +32,6 @@ User's reference photo = **Luxena** (tall, high-contrast Didone caps, "best seri
 - Add the Interstellar piano bed (`audio-library/music/interstellar_piano_user_clip.wav`, looped with 2 s crossfades, about -26 LUFS = 12 dB under the voice, mild sidechain duck) so the user can hear it. Still NO sfx.
 - Zoom must be obviously visible: snap-in 1.05 -> 1.20 on sentence starts and emphasis words, alternating with pull-outs, never longer than ~2.6 s without a move.
 - Hook = simple pop-in (scale .7 -> 1.03 -> 1, lines staggered 0.13 s), white, soft top scrim, 3.6 s.
+
+- Breaths / room noise between words sound bad once the compressor lifts them: `render.py` ducks everything outside the word timings by -20 dB (smooth 70 ms ramps, gaps < 0.22 s left natural) BEFORE the compressor. Config `duck_db` to change.
+- Hook lines must be short (<= ~17 chars) so the heavy font stays big; 3-4 lines, `hook_y` 70-130 so it never touches the head.

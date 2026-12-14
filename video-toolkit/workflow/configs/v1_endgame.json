@@ -3,12 +3,13 @@
  "words": "/tmp/claude-0/s/835141181652/scratchpad/trio/words.json",
  "max_mb": 23.0,
  "hook_dur": 3.6,
- "hook_size": 104,
+ "hook_size": 96,
+ "hook_y": 130,
  "imgs": "/tmp/claude-0/s/835141181652/scratchpad/trio/imgs_v1",
  "hook": [
-  "3 SECRETS FROM ENDGAME",
-  "YOU NEED TO KNOW",
-  "FOR DOOMSDAY"
+  "3 SECRETS YOU",
+  "NEED TO KNOW FOR",
+  "DOOMSDAY"
  ],
  "keep": [
   [

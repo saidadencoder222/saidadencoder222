@@ -1,0 +1,99 @@
+{
+ "raw": "/tmp/claude-0/s/835141181652/scratchpad/trio/raw.mp4",
+ "words": "/tmp/claude-0/s/835141181652/scratchpad/trio/words.json",
+ "max_mb": 23.0,
+ "hook_dur": 3.2,
+ "hook_size": 96,
+ "imgs": "/tmp/claude-0/s/835141181652/scratchpad/trio/imgs_v2",
+ "hook": [
+  "3 GAME OF THRONES",
+  "MOMENTS THAT",
+  "SHOCKED ME"
+ ],
+ "keep": [
+  [
+   136,
+   154
+  ],
+  [
+   169,
+   271
+  ]
+ ],
+ "fix": {
+  "199-200": "Arya",
+  "229": "Finally,"
+ },
+ "emph": [
+  149,
+  154,
+  197,
+  239
+ ],
+ "cards": [
+  {
+   "at": 0,
+   "imgs": [
+    "Jon_Snow__GoT_Sn7_FirstLook_09.jpg",
+    "Daenerys_Targaryen__Dany_promo_season_4_ep10_fullsize.jpg",
+    "Joffrey_Baratheon__Famtree_TyrionLannister.png"
+   ]
+  },
+  {
+   "at": 149,
+   "imgs": [
+    "Joffrey_Baratheon__Jack_Gleeson_as_Joffrey_Baratheon_photo_Macall_B._.jpg",
+    "Joffrey_Baratheon__Cutting_pigeon_pie_at_Purple_Wedding.jpg",
+    "Joffrey_Baratheon__JoffreyMhysa.jpg",
+    "The_Lion_and_the_R__Purple_Wedding.png"
+   ]
+  },
+  {
+   "at": 185,
+   "imgs": [
+    "Olenna_Tyrell__Blood_of_My_Blood_24.jpg",
+    "Olenna_Tyrell__Book_of_the_Stranger_04.jpg",
+    "Olenna_Tyrell__Oathbreaker_26.jpg",
+    "Olenna_Tyrell__Olenna_Table_TQJ.jpg"
+   ]
+  },
+  {
+   "at": 197,
+   "imgs": [
+    "Sandor_Clegane__Maisie_Williams_as_Arya_Stark_Rory_McCann_as_Sando.jpg",
+    "Sandor_Clegane__No_One_31.jpg",
+    "Sandor_Clegane__Rory_McCann_as_Sandor_The_Hound_Clegane_photo_Hele.jpg",
+    "Arya_Stark__Arya_Beric_s_Death_S8_EP3.jpg",
+    "Sandor_Clegane__Sandor_Arya_S8_Ep5.jpg",
+    "Sandor_Clegane__GOT_Season_7_17.jpg"
+   ]
+  },
+  {
+   "at": 229,
+   "imgs": [
+    "Daenerys_Targaryen__Dany_House_white_and_black.jpg",
+    "Daenerys_Targaryen__Dany_and_Tyrion_Eastwatch.jpg",
+    "Daenerys_Targaryen__Dany_promo_season_4_ep10_fullsize.jpg",
+    "Daenerys_Targaryen__Daenerys_Missandei_Spoils_of_War_2.jpg"
+   ]
+  },
+  {
+   "at": 239,
+   "imgs": [
+    "Daenerys_Targaryen__Dany_Jon_S8.jpg",
+    "Daenerys_Targaryen__Dany_House_white_and_black.jpg",
+    "Daenerys_Targaryen__Dany_and_Tyrion_Eastwatch.jpg"
+   ]
+  },
+  {
+   "at": 261,
+   "imgs": [
+    "Jon_Snow__Battle_of_the_Bastards_39.jpg",
+    "Jon_Snow__GoT_Sn7_FirstLook_09.jpg",
+    "Jon_Snow__Battle_of_the_Bastards_03.jpg"
+   ]
+  }
+ ],
+ "name": "v2_got",
+ "out": "/tmp/claude-0/s/835141181652/scratchpad/trio/out"
+}

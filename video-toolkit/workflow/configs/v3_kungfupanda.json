@@ -1,0 +1,73 @@
+{
+ "raw": "/tmp/claude-0/s/835141181652/scratchpad/trio/raw.mp4",
+ "words": "/tmp/claude-0/s/835141181652/scratchpad/trio/words.json",
+ "max_mb": 23.0,
+ "hook_dur": 3.2,
+ "hook_size": 96,
+ "imgs": "/tmp/claude-0/s/835141181652/scratchpad/trio/imgs_v3",
+ "hook": [
+  "KUNG FU PANDA",
+  "IS MANIPULATING",
+  "YOU"
+ ],
+ "keep": [
+  [
+   282,
+   431
+  ]
+ ],
+ "fix": {
+  "364": "Po",
+  "311": "tactic."
+ },
+ "emph": [
+  298,
+  321,
+  354,
+  388,
+  392
+ ],
+ "cards": [
+  {
+   "at": 0,
+   "imgs": [
+    "Po__GroupHoliday.PNG",
+    "Po__Kung_Fu_Panda_3_01.jpg",
+    "Mr_Ping__PoShifuHoliday.PNG"
+   ]
+  },
+  {
+   "at": 321,
+   "imgs": [
+    "Kai__Kai_Oogway_statue.png",
+    "Kai__Kai_green_mist.jpg",
+    "Kai__Kai_returns.jpg",
+    "Kai__Kai_sword.JPG",
+    "Kung_Fu_Panda__Hall_of_Warriors.jpeg"
+   ]
+  },
+  {
+   "at": 354,
+   "imgs": [
+    "Mr_Ping__PoShifuHoliday.PNG",
+    "Po__Kung_Fu_Panda_3_01.jpg",
+    "Kung_Fu_Panda__TaiLungBlue.jpg",
+    "Po__GroupHoliday.PNG",
+    "Kung_Fu_Panda__ShifuPoScroll.jpg"
+   ]
+  },
+  {
+   "at": 388,
+   "imgs": [
+    "Kung_Fu_Panda__The_5_and_po.jpg",
+    "Mr_Ping__Golden_ladel.jpg",
+    "Mr_Ping__Mr.ping_nightmare.jpg",
+    "Mr_Ping__Vlcsnap2011040213h54m01.png",
+    "Po__Li_finds_po_2.jpg",
+    "Po__OxPoJail.jpg"
+   ]
+  }
+ ],
+ "name": "v3_kungfupanda",
+ "out": "/tmp/claude-0/s/835141181652/scratchpad/trio/out"
+}

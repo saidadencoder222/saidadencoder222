@@ -1,0 +1,25 @@
+---
+name: edit-batch
+description: The user's MAIN talking-head style, done in bulk. White serif-caps text hook (Luxena-style, no shadow), small plain white captions (no shadow), a white-edged photo card above the head that changes every <=3 s on the topic words, ping-pong zooms + punch-ins, light grade, voice only (NO sfx, no pops). Handles several raws/topics in one go: cut retakes, fetch HD photos, render all in parallel, QC, send under 25 MB. Use when the user sends one or more talking-head videos ("edit these", "same style", "bulk", /edit-batch).
+---
+
+# /edit-batch: the user's main style, made in bulk
+
+Confirmed taste (do not re-ask): white everywhere (hook, captions, card edge); **no shadows** (the hook only gets a soft top scrim so hairlines stay readable); no SFX at all; light grade only; text hook for every video; a photo card changing about every 3 s; zoom in / zoom out for focus.
+
+## Font
+User's reference photo = **Luxena** (tall, high-contrast Didone caps, "best serif font"). Luxena is not installed; the closest free match is **Bodoni Moda 700 (opsz 96)**, caps, condensed 90 %. File: `video-toolkit/workflow/fonts/BodoniModa.ttf`. Captions: Inter SemiBold ~50 px, plain white.
+
+## Pipeline (one command per batch)
+1. Download raws (`curl -L "https://drive.usercontent.google.com/download?id=<ID>&export=download&confirm=t"`), `ffprobe`, transcribe the whole file once with faster-whisper (`small.en`, word timestamps; pass a float32 numpy array, not a path) and print words with indices. One Drive file can hold several videos: split by gaps/topic.
+2. Decide per video: keep word ranges (drop retakes = keep the LAST clean take; drop slips), ASR fixes (disclose each to the user), hook text (3 short lines, from the user's own claim), emphasis words (`Number one`, punchline words), photo anchors (word index -> pool of images).
+3. Photos: `video-toolkit/workflow/fetch_images.py OUTDIR WIKI "Page"...` (fandom MediaWiki API, stills >=1100 px, writes a numbered contact sheet). Look at the sheet, pick ids per anchor.
+4. `mkconfigs.py` (copy and edit) writes one JSON per video; `run_all.sh DIR a.json b.json c.json` renders them in parallel (`render.py`: cut -> grade -> zoom -> hook -> cards -> captions -> voice audio -> size-capped encode).
+5. QC: contact sheet of the final (hook frame, each card, captions off the mouth, nothing over the face). Fix, re-run only the changed config (delete its `*_cut.mp4` only if the keep ranges changed).
+6. Send the MP4s (each <= 25 MB, ~-14 LUFS), say the ASR fixes, cuts made, image sources (credits in the reply and a CREDITS file, never on screen), anything not verified.
+
+## Rules
+- Never put the hook over the card: hook 0-3.2 s, cards after. Cards sit ABOVE the head (zoom is anchored at the top so the head moves down, away from the card).
+- Preserve the user's words; flag every ASR guess (e.g. "Bo" -> "Po", "this exact track" -> "tactic", "drops around" unclear).
+- Stills are copyrighted show/film images: tell the user, credit sources in the reply.
+- Keep usage low: transcribe once, fetch images in parallel in the background, render all videos in parallel, only re-render what changed.

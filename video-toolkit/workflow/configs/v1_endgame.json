@@ -1,0 +1,79 @@
+{
+ "raw": "/tmp/claude-0/s/835141181652/scratchpad/trio/raw.mp4",
+ "words": "/tmp/claude-0/s/835141181652/scratchpad/trio/words.json",
+ "max_mb": 23.0,
+ "hook_dur": 3.2,
+ "hook_size": 96,
+ "imgs": "/tmp/claude-0/s/835141181652/scratchpad/trio/imgs_v1",
+ "hook": [
+  "IF YOUR LIFE",
+  "WAS A MOVIE,",
+  "WHO WOULD YOU PLAY?"
+ ],
+ "keep": [
+  [
+   0,
+   24
+  ],
+  [
+   38,
+   129
+  ]
+ ],
+ "fix": {
+  "85": "look"
+ },
+ "emph": [
+  3,
+  89,
+  125
+ ],
+ "cards": [
+  {
+   "at": 0,
+   "imgs": [
+    "Avengers_Endgame__Endgame_Poster_2.jpg",
+    "Avengers_Endgame__Iron_Man_wild_nano_gauntlet.png",
+    "Steve_Rogers__Avengers_Assembled.jpg",
+    "Avengers_Endgame__BlackWidowandHawkeyeWhateverItTakes.png"
+   ]
+  },
+  {
+   "at": 51,
+   "imgs": [
+    "Steve_Rogers__Avengers_Assembled.jpg",
+    "Thor__Avengers.jpg",
+    "Steve_Rogers__62074349804c4d29a3e7o.jpg",
+    "Steve_Rogers__154545385l.jpg"
+   ]
+  },
+  {
+   "at": 85,
+   "imgs": [
+    "../imgs_v1b/Spider_Man_Homecom__Spider_Man_Homecoming_still_3.jpg",
+    "../imgs_v1b/Spider_Man_Homecom__Spider_Man_Homecoming_still_4.jpg",
+    "../imgs_v1b/Spider_Man_No_Way___Peter_One_Two_Three.jpg",
+    "Steve_Rogers__154545385l.jpg"
+   ]
+  },
+  {
+   "at": 99,
+   "imgs": [
+    "Thor__AAM5440_v080.1060.jpg",
+    "Thor__2023_Thor_vs_2014_Thanos.png",
+    "Steve_Rogers__BruceHulk_Were_Good_.jpg",
+    "Avengers_Endgame__IFU3CIs.jpg"
+   ]
+  },
+  {
+   "at": 123,
+   "imgs": [
+    "Avengers_Endgame__Iron_Man_wild_nano_gauntlet.png",
+    "Thor__Avengers.jpg",
+    "Steve_Rogers__Avengers_Assembled.jpg"
+   ]
+  }
+ ],
+ "name": "v1_endgame",
+ "out": "/tmp/claude-0/s/835141181652/scratchpad/trio/out"
+}

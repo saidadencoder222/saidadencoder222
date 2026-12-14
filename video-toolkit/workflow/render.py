@@ -19,7 +19,7 @@ C = json.load(open(sys.argv[1])); HERE = os.path.dirname(os.path.abspath(__file_
 W, H, FPS = 1080, 1920, 30
 CW, CH, BD = 660, 371, 7; CY0 = 22
 OUTD = C['out']; os.makedirs(OUTD, exist_ok=True); NAME = C['name']
-FONT_HOOK = C.get('hook_font', f'{HERE}/fonts/BodoniModa.ttf')
+FONT_HOOK = C.get('hook_font', f'{HERE}/fonts/PlayfairDisplay.ttf')
 FONT_CAP = '/usr/share/fonts/opentype/inter/Inter-SemiBold.otf'
 
 # ---------- 1. cut ----------
@@ -79,32 +79,49 @@ def cap_layer(txt):
     im = Image.new('L', (W, 140), 0); d = ImageDraw.Draw(im); w = d.textlength(txt, font=FC); d.text(((W - w) / 2, 40), txt, font=FC, fill=255)
     return np.array(im).astype(np.float32)[..., None] / 255
 CAPL = [cap_layer(c[2]) for c in CAP]; CAPY = 1470
+def draw_cap(f, t):
+    for (cs, ce, _), L in zip(CAP, CAPL):
+        if cs <= t < ce:
+            u = t - cs
+            if u < .10:                       # quick simple pop
+                sc = .88 + .12 * u / .10; L = cv2.resize(L, (int(W * sc), int(140 * sc)))[..., None] if False else L
+                M = cv2.getRotationMatrix2D((W / 2, 70), 0, sc); L = cv2.warpAffine(L[..., 0], M, (W, 140))[..., None]
+            reg = f[CAPY:CAPY + 140].astype(np.float32); f[CAPY:CAPY + 140] = np.clip(reg * (1 - L) + 255 * L, 0, 255).astype(np.uint8); break
 
 # ---------- hook (white serif caps, no shadow) ----------
-HK = C.get('hook_size', 96); SS = 2          # supersample 2x so the hairlines survive the downscale
+HK = C.get('hook_size', 104); SS = 2          # supersample 2x so thin strokes survive the downscale
 def mkfont(sz):
     f = ImageFont.truetype(FONT_HOOK, sz * SS)
-    try: f.set_variation_by_axes([C.get('hook_opsz', 30), 700])      # lower optical size = sturdier hairlines (Luxena-style, still high contrast)
+    try: f.set_variation_by_axes(C.get('hook_axes', [800]))      # Playfair Display ExtraBold: classic editorial serif, sturdy and easy to see
     except Exception: pass
     return f
-SQ = .9                                      # tall/condensed like the reference
+SQ = C.get('hook_squeeze', 1.0)
 def line_mask(ln, f, sz):
-    im = Image.new('L', (int(len(ln) * sz * SS * .9) + 80, int(sz * SS * 1.5)), 0); d = ImageDraw.Draw(im); w = d.textlength(ln, font=f)
+    im = Image.new('L', (int(len(ln) * sz * SS * .95) + 80, int(sz * SS * 1.5)), 0); d = ImageDraw.Draw(im); w = d.textlength(ln, font=f)
     d.text((40, int(sz * SS * .12)), ln, font=f, fill=255); a = np.array(im.crop((0, 0, int(w) + 80, im.height)))
-    a = cv2.resize(a, (int(a.shape[1] * SQ), a.shape[0]), interpolation=cv2.INTER_AREA); a = cv2.dilate(a, np.ones((3, 3), np.uint8))   # +1px on the thin strokes
+    if SQ != 1.0: a = cv2.resize(a, (int(a.shape[1] * SQ), a.shape[0]), interpolation=cv2.INTER_AREA)
+    if C.get('hook_dilate', 0): a = cv2.dilate(a, np.ones((3, 3), np.uint8))
     return cv2.resize(a, (a.shape[1] // SS, a.shape[0] // SS), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
-def hook_layer(lines):
+def hook_lines(lines):
     sz = HK
-    while True:                              # auto-fit: widest line <= 900 px
+    while True:                              # auto-fit: widest line <= 920 px
         f = mkfont(sz); ms = [line_mask(ln, f, sz) for ln in lines]
-        if max(m.shape[1] for m in ms) <= 900 or sz <= 60: break
+        if max(m.shape[1] for m in ms) <= 920 or sz <= 60: break
         sz -= 4
-    L = np.zeros((H, W), np.float32); y = C.get('hook_y', 120)
-    for m in ms:
-        x = (W - m.shape[1]) // 2; hh = min(m.shape[0], H - y); L[y:y + hh, x:x + m.shape[1]] = np.maximum(L[y:y + hh, x:x + m.shape[1]], m[:hh]); y += int(sz * 1.12)
-    return L[..., None]
-HL = hook_layer(C['hook']); HD = C.get('hook_dur', 3.2)
-yy = np.linspace(0, 1, 700); SCRIM = np.zeros((H, 1, 1), np.float32); SCRIM[:700, 0, 0] = (1 - yy) * .42   # soft darkening behind the hook so hairlines stay readable (not a drop shadow)
+    out = []; y = C.get('hook_y', 110)
+    for m in ms: out.append((m, y)); y += int(sz * 1.14)
+    return out
+HLINES = hook_lines(C['hook']); HD = C.get('hook_dur', 3.6)
+def back(x): x = min(max(x, 0), 1); return 1 + 2.70158 * (x - 1) ** 3 + 1.70158 * (x - 1) ** 2
+def draw_hook(f, t):                         # simple pop-in: each line scales up with a small overshoot, 0.13 s apart
+    for i, (m, y) in enumerate(HLINES):
+        u = t - (0.04 + 0.13 * i)
+        if u < 0: continue
+        a = min(u / .10, 1.0); s = .70 + .30 * back(u / .30)
+        nh, nw = max(int(m.shape[0] * s), 1), max(int(m.shape[1] * s), 1); mm = cv2.resize(m, (nw, nh), interpolation=cv2.INTER_AREA)[..., None] * a
+        x0 = W // 2 - nw // 2; y0 = y + m.shape[0] // 2 - nh // 2
+        reg = f[y0:y0 + nh, x0:x0 + nw].astype(np.float32); f[y0:y0 + nh, x0:x0 + nw] = np.clip(reg * (1 - mm) + 255 * mm, 0, 255).astype(np.uint8)
+yy = np.linspace(0, 1, 760); SCRIM = np.zeros((H, 1, 1), np.float32); SCRIM[:760, 0, 0] = (1 - yy) * .50   # soft darkening behind the hook so it is easy to see (not a drop shadow)
 
 # ---------- cards: new photo every <= 3 s ----------
 def cover(im, tw, th):
@@ -139,6 +156,27 @@ def grade(f):
 
 yb = np.arange(H, dtype=np.float32); BAND = (np.exp(-((yb - 1520) / 120.0) ** 2) * .38).reshape(H, 1, 1).astype(np.float32)   # soft dark band under the captions
 EMPH = [tmap(i) for i in C.get('emph', [])]
+ev = set(EMPH)
+for k in range(1, len(toks)):                # sentence starts
+    if toks[k - 1][0].endswith(('.', '?', '!')): ev.add(toks[k][1])
+ev = sorted(ev); sel = []
+for t0 in ev:
+    if not sel or t0 - sel[-1] >= 1.9: sel.append(t0)
+fill = []
+for a0, b0 in zip([0.0] + sel, sel + [DUR]):
+    t0 = a0 + 2.6
+    while t0 < b0 - 1.3: fill.append(t0); t0 += 2.6
+ZEV = sorted(sel + fill); ZK = [('in' if i % 2 == 0 else 'out') for i in range(len(ZEV))]
+ZB, ZA = C.get('zoom_base', 1.05), C.get('zoom_amp', .15)
+def ease(x): x = min(max(x, 0), 1); return 1 - (1 - x) ** 3
+def zoom_at(t):
+    idx = -1
+    for i, te in enumerate(ZEV):
+        if te <= t: idx = i
+    if idx < 0: return ZB
+    dt = t - ZEV[idx]
+    if ZK[idx] == 'in': return ZB + ZA * ease(dt / .20) * (1 - ease((dt - 1.1) / 1.0))      # snap in, hold, drift back
+    return ZB + ZA * 1.15 * (1 - ease(dt / .9))                                               # start tight, pull out
 silent = f'{OUTD}/{NAME}_silent.mp4'
 rd = subprocess.Popen(['ffmpeg', '-v', 'error', '-i', cut, '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-'], stdout=subprocess.PIPE)
 wr = subprocess.Popen(['ffmpeg', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-crf', '14', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', silent], stdin=subprocess.PIPE)
@@ -148,14 +186,12 @@ for k in range(NF):
     if len(raw) < W * H * 3: raw = last
     f = np.frombuffer(raw, np.uint8).reshape(H, W, 3); last = raw; t = k / FPS
     f = grade(f)
-    ph = (t / 5.0) % 2; ph = ph if ph <= 1 else 2 - ph; z = 1.03 + .06 * ph
-    for te in EMPH:
-        if te <= t < te + .5: z += .045 * math.sin(math.pi * (t - te) / .5)
-    M = np.float32([[z, 0, 540 - z * 540 + 14 * math.sin(t * .7)], [0, z, 300 - z * 300]])
+    z = zoom_at(t)
+    M = np.float32([[z, 0, 540 - z * 540 + 18 * math.sin(t * .8)], [0, z, 300 - z * 300]])
     f = cv2.warpAffine(f, M, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
     f = (f.astype(np.float32) * (1 - BAND)).astype(np.uint8)
     if t < HD:
-        f = (f.astype(np.float32) * (1 - SCRIM)); f = f * (1 - HL) + 255 * HL; f = np.clip(f, 0, 255).astype(np.uint8)
+        f = (f.astype(np.float32) * (1 - SCRIM)).astype(np.uint8); draw_hook(f, t)
     else:
         cur = next((s for s in sched if s[0] <= t < s[1]), sched[-1]); u = t - cur[0]
         d = card_img(cur[2]); z2 = 1.0 + .07 * u / max(cur[1] - cur[0], .01); h2, w2 = d.shape[:2]; cw2, ch2 = int(w2 / z2), int(h2 / z2)
@@ -165,19 +201,26 @@ for k in range(NF):
         nw, nh = int(cw * sc), int(ch * sc); card = cv2.resize(card, (nw, nh), interpolation=cv2.INTER_AREA)
         x0 = (W - nw) // 2; y0 = CY0 + (ch - nh) // 2
         roi = f[y0:y0 + nh, x0:x0 + nw]; f[y0:y0 + nh, x0:x0 + nw] = (roi * (1 - a) + card * a).astype(np.uint8)
-        for (cs, ce, _), L in zip(CAP, CAPL):
-            if cs <= t < ce:
-                reg = f[CAPY:CAPY + 140].astype(np.float32); f[CAPY:CAPY + 140] = np.clip(reg * (1 - L) + 255 * L, 0, 255).astype(np.uint8); break
-    if t < HD:    # captions also run under the hook
-        for (cs, ce, _), L in zip(CAP, CAPL):
-            if cs <= t < ce:
-                reg = f[CAPY:CAPY + 140].astype(np.float32); f[CAPY:CAPY + 140] = np.clip(reg * (1 - L) + 255 * L, 0, 255).astype(np.uint8); break
+        draw_cap(f, t)
+    if t < HD: draw_cap(f, t)
     wr.stdin.write(np.ascontiguousarray(f).tobytes())
 wr.stdin.close(); wr.wait(); rd.kill()
 
-# ---------- audio (voice only) + size-capped encode ----------
-aud = f'{OUTD}/{NAME}_voice.wav'
-subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', cut, '-vn', '-af', 'highpass=f=70,acompressor=threshold=-30dB:ratio=3.5:attack=12:release=200:makeup=8,loudnorm=I=-14:TP=-1.5:LRA=7', '-ar', '44100', aud], check=True)
+# ---------- audio: voice two-pass loudnorm (a one-pass loudnorm starts 12-20 dB too quiet) + audible Interstellar bed ----
+import re
+aud = f'{OUTD}/{NAME}_voice.wav'; VF = 'highpass=f=70,acompressor=threshold=-30dB:ratio=3.5:attack=12:release=200:makeup=8'
+m1 = subprocess.run(['ffmpeg', '-v', 'info', '-i', cut, '-vn', '-af', VF + ',loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json', '-f', 'null', '-'], capture_output=True, text=True).stderr
+J = json.loads(re.search(r'\{[^{}]*"input_i"[^{}]*\}', m1, re.S).group(0))
+LN = f"loudnorm=I=-14:TP=-1.5:LRA=11:measured_I={J['input_i']}:measured_LRA={J['input_lra']}:measured_TP={J['input_tp']}:measured_thresh={J['input_thresh']}:offset={J['target_offset']}:linear=true"
+subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', cut, '-vn', '-af', VF + ',' + LN, '-ar', '44100', aud], check=True)
+MUS = C.get('music', f'{HERE}/../../audio-library/music/interstellar_piano_user_clip.wav'); mix = f'{OUTD}/{NAME}_mix.wav'
+mm = subprocess.run(['ffmpeg', '-v', 'info', '-i', MUS, '-af', 'ebur128', '-f', 'null', '-'], capture_output=True, text=True).stderr
+mI = float(re.findall(r'I:\s+(-?\d+\.\d)\s+LUFS', mm)[-1]); gain = C.get('music_lufs', -26.0) - mI            # music sits ~12 dB under the voice
+subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', aud, '-i', MUS, '-i', MUS, '-i', MUS, '-filter_complex',
+    f'[1:a][2:a]acrossfade=d=2:c1=tri:c2=tri[x];[x][3:a]acrossfade=d=2:c1=tri:c2=tri,atrim=0:{DUR:.2f},asetpts=PTS-STARTPTS,volume={gain:.1f}dB,afade=t=in:d=1.2,afade=t=out:st={DUR - 2.8:.2f}:d=2.8[m0];'
+    f'[0:a]asplit=2[v][vs];[m0][vs]sidechaincompress=threshold=0.04:ratio=3:attack=20:release=500[m];[v][m]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.89[a]',
+    '-map', '[a]', '-ar', '44100', mix], check=True)
+aud = mix
 mb = C.get('max_mb', 23.0); vkbps = int((mb * 8192) / DUR - 170)
 final = f'{OUTD}/{NAME}.mp4'
 subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', silent, '-i', aud, '-map', '0:v', '-map', '1:a', '-c:v', 'libx264', '-preset', 'slow', '-crf', '23', '-maxrate', f'{vkbps}k', '-bufsize', f'{vkbps * 2}k',

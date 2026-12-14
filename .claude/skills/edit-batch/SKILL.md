@@ -23,3 +23,9 @@ User's reference photo = **Luxena** (tall, high-contrast Didone caps, "best seri
 - Preserve the user's words; flag every ASR guess (e.g. "Bo" -> "Po", "this exact track" -> "tactic", "drops around" unclear).
 - Stills are copyrighted show/film images: tell the user, credit sources in the reply.
 - Keep usage low: transcribe once, fetch images in parallel in the background, render all videos in parallel, only re-render what changed.
+
+## Learned in session (keep)
+- Voice loudness must be TWO-PASS loudnorm (measure, then `linear=true`); one-pass starts 12-20 dB too quiet so the first seconds are hard to hear.
+- Add the Interstellar piano bed (`audio-library/music/interstellar_piano_user_clip.wav`, looped with 2 s crossfades, about -26 LUFS = 12 dB under the voice, mild sidechain duck) so the user can hear it. Still NO sfx.
+- Zoom must be obviously visible: snap-in 1.05 -> 1.20 on sentence starts and emphasis words, alternating with pull-outs, never longer than ~2.6 s without a move.
+- Hook = simple pop-in (scale .7 -> 1.03 -> 1, lines staggered 0.13 s), white, soft top scrim, 3.6 s.

@@ -3,13 +3,32 @@
  "words": "/tmp/claude-0/s/835141181652/scratchpad/trio/words.json",
  "max_mb": 23.0,
  "hook_dur": 3.6,
- "hook_size": 96,
+ "hook_size": 100,
  "hook_y": 110,
+ "hook_font": "/home/user/saidadencoder222/video-toolkit/workflow/fonts/CrimsonPro.ttf",
+ "cap_font": "/home/user/saidadencoder222/video-toolkit/workflow/fonts/CrimsonPro.ttf",
+ "cap_axes": [
+  700
+ ],
+ "cap_size": 66,
+ "cap_color": [
+  226,
+  255,
+  252
+ ],
+ "hook_axes": [
+  700
+ ],
+ "hook_color": [
+  226,
+  255,
+  252
+ ],
  "imgs": "/tmp/claude-0/s/835141181652/scratchpad/trio/imgs_v2",
  "hook": [
-  "3 GAME OF THRONES",
-  "MOMENTS THAT",
-  "SHOCKED ME"
+  "3 most surprising",
+  "Game of Thrones moments",
+  "that changed my content"
  ],
  "keep": [
   [

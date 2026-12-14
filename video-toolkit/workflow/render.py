@@ -74,7 +74,10 @@ for k, c in enumerate(chunks):
     s = c[0][1]; e = c[-1][2] + .3
     if k + 1 < len(chunks): e = min(e, chunks[k + 1][0][1])
     CAP.append((s, e, ' '.join(x[0] for x in c)))
-FC = ImageFont.truetype(FONT_CAP, 54)
+FC = ImageFont.truetype(FONT_CAP, C.get('cap_size', 54))
+try: FC.set_variation_by_axes(C.get('cap_axes', []))
+except Exception: pass
+CCOL = np.array(C.get('cap_color', [255, 255, 255]), np.float32)
 def cap_layer(txt):
     im = Image.new('L', (W, 140), 0); d = ImageDraw.Draw(im); w = d.textlength(txt, font=FC); d.text(((W - w) / 2, 40), txt, font=FC, fill=255)
     return np.array(im).astype(np.float32)[..., None] / 255
@@ -86,7 +89,7 @@ def draw_cap(f, t):
             if C.get('cap_pop') and u < .10:   # off by default: no animation on text
                 sc = .88 + .12 * u / .10; L = cv2.resize(L, (int(W * sc), int(140 * sc)))[..., None] if False else L
                 M = cv2.getRotationMatrix2D((W / 2, 70), 0, sc); L = cv2.warpAffine(L[..., 0], M, (W, 140))[..., None]
-            reg = f[CAPY:CAPY + 140].astype(np.float32); f[CAPY:CAPY + 140] = np.clip(reg * (1 - L) + 255 * L, 0, 255).astype(np.uint8); break
+            reg = f[CAPY:CAPY + 140].astype(np.float32); f[CAPY:CAPY + 140] = np.clip(reg * (1 - L) + CCOL * L, 0, 255).astype(np.uint8); break
 
 # ---------- hook (white serif caps, no shadow) ----------
 HK = C.get('hook_size', 104); SS = 2          # supersample 2x so thin strokes survive the downscale
@@ -113,6 +116,7 @@ def hook_lines(lines):
     return out
 HLINES = hook_lines(C['hook']); HD = C.get('hook_dur', 3.6)
 def back(x): x = min(max(x, 0), 1); return 1 + 2.70158 * (x - 1) ** 3 + 1.70158 * (x - 1) ** 2
+HCOL = np.array(C.get('hook_color', [255, 255, 255]), np.float32)
 def draw_hook(f, t):                         # simple pop-in: each line scales up with a small overshoot, 0.13 s apart
     for i, (m, y) in enumerate(HLINES):
         u = t - (0.04 + 0.13 * i)
@@ -121,7 +125,7 @@ def draw_hook(f, t):                         # simple pop-in: each line scales u
         if not C.get('hook_anim'): a, s = 1.0, 1.0       # NO animation on the text (user's rule)
         nh, nw = max(int(m.shape[0] * s), 1), max(int(m.shape[1] * s), 1); mm = cv2.resize(m, (nw, nh), interpolation=cv2.INTER_AREA)[..., None] * a
         x0 = W // 2 - nw // 2; y0 = y + m.shape[0] // 2 - nh // 2
-        reg = f[y0:y0 + nh, x0:x0 + nw].astype(np.float32); f[y0:y0 + nh, x0:x0 + nw] = np.clip(reg * (1 - mm) + 255 * mm, 0, 255).astype(np.uint8)
+        reg = f[y0:y0 + nh, x0:x0 + nw].astype(np.float32); f[y0:y0 + nh, x0:x0 + nw] = np.clip(reg * (1 - mm) + HCOL * mm, 0, 255).astype(np.uint8)
 yy = np.linspace(0, 1, 760); SCRIM = np.zeros((H, 1, 1), np.float32); SCRIM[:760, 0, 0] = (1 - yy) * .50   # soft darkening behind the hook so it is easy to see (not a drop shadow)
 
 # ---------- cards: new photo every <= 3 s ----------

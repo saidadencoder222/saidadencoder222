@@ -7,7 +7,10 @@ description: The user's MAIN talking-head style, done in bulk. White serif-caps 
 
 Confirmed taste (do not re-ask): white everywhere (hook, captions, card edge); **no shadows** (the hook only gets a soft top scrim so hairlines stay readable); no SFX at all; light grade only; text hook for every video; a photo card changing about every 3 s; zoom in / zoom out for focus.
 
-## Font (FINAL: Poppins)
+## Font (LATEST: screenshot style = Crimson Pro Bold, cream RGB 252,255,226)
+User's latest screenshot (a caption word in a heavy cream serif) replaced Poppins: hook AND captions = **Crimson Pro Bold, cream (252,255,226), static, no shadow**, sentence case. Fonts in `video-toolkit/workflow/fonts/CrimsonPro.ttf`. Everything below about Poppins/Luxena/Playfair is history.
+
+## (older) Font (Poppins)
 User rejected the serif hooks twice ("I don't like it at all. Poppins, simple, heavy, bold"). Hook = **Poppins Bold caps, white, STATIC** (no pop-in, no fade, no animation on ANY text, captions included); captions = Poppins SemiBold ~50 px, white, no shadow. Fonts in `video-toolkit/workflow/fonts/`. The notes below about Luxena/Bodoni/Playfair are history only.
 
 ### History

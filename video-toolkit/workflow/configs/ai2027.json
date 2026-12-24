@@ -8,7 +8,7 @@
  "hook_dur": 3.6,
  "keep": [
   [
-   0,
+   3,
    55
   ],
   [
@@ -92,8 +92,8 @@
  ],
  "gs_scale": 0.58,
  "gs_pattern": [
-  5.0,
-  3.6
+  4.5,
+  3.5
  ],
  "hook_font": "/home/user/saidadencoder222/video-toolkit/workflow/fonts/CrimsonPro.ttf",
  "hook_axes": [
@@ -113,5 +113,40 @@
   255,
   255,
   255
+ ],
+ "gs_per": 2.8,
+ "patch_words": [
+  [
+   195,
+   198,
+   [
+    [
+     "because",
+     56.0,
+     56.2
+    ],
+    [
+     "most",
+     56.2,
+     56.4
+    ],
+    [
+     "elderly",
+     56.4,
+     56.8
+    ],
+    [
+     "people",
+     56.8,
+     57.0
+    ]
+   ]
+  ]
+ ],
+ "drop_t": [
+  [
+   54.62,
+   55.95
+  ]
  ]
 }

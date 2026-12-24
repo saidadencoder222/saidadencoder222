@@ -24,13 +24,41 @@ FONT_CAP = C.get('cap_font', f'{HERE}/fonts/Poppins-SemiBold.ttf')
 
 # ---------- 1. cut ----------
 words = json.load(open(C['words']))
-segs = []; off = 0.0
+for a_, b_, repl in C.get('patch_words', []): words[a_:b_ + 1] = repl      # same-length replacements: re-time words the transcriber merged
+def silences(minlen):
+    """dead air / breaths: 50 ms RMS windows below an adaptive threshold (noise floor + 8 dB), runs >= minlen seconds."""
+    x = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', C['raw'], '-vn', '-ac', '1', '-ar', '16000', '-f', 'f32le', '-'], capture_output=True).stdout, np.float32)
+    w = 800; r = np.array([20 * np.log10(np.sqrt(np.mean(x[i:i + w] ** 2)) + 1e-9) for i in range(0, len(x) - w, w)])
+    thr = min(np.percentile(r, 10) + 8, np.percentile(r, 75) - 12); q = r < thr; out = []; i = 0
+    while i < len(q):
+        if q[i]:
+            j = i
+            while j < len(q) and q[j]: j += 1
+            if (j - i) * .05 >= minlen: out.append((i * .05, j * .05))
+            i = j
+        else: i += 1
+    return out
+base = []
 for a, b in C['keep']:
-    s = max(words[a][1] - 0.10, 0); e = words[b][2] + 0.22
-    if b + 1 < len(words): e = min(e, words[b + 1][1] - 0.02)
-    if a > 0: s = max(s, words[a - 1][2] + 0.02)
-    segs.append((a, b, s, e, off)); off += e - s
+    s_ = max(words[a][1] - 0.10, 0); e_ = words[b][2] + 0.22
+    if b + 1 < len(words): e_ = min(e_, words[b + 1][1] - 0.02)
+    if a > 0: s_ = max(s_, words[a - 1][2] + 0.02)
+    base.append((a, b, s_, e_))
+SIL = silences(C.get('sil_min', .45)) if C.get('cut_silence', True) else []
+segs = []; off = 0.0
+for a, b, s_, e_ in base:
+    cuts = []; cur = s_
+    for t0, t1, kind in sorted([(x0, x1, 'sil') for x0, x1 in SIL] + [(x0, x1, 'drop') for x0, x1 in C.get('drop_t', [])]):
+        if t0 > cur + .15 and t1 < e_ - .05:
+            if kind == 'sil': cuts.append((cur, t0 + .10)); cur = t1 - .12      # dead air: keep a tiny natural pad each side
+            else: cuts.append((cur, t0)); cur = t1                              # hand-marked false start / repeat: exact cut
+    cuts.append((cur, e_))
+    for ss, se in cuts:
+        ids = [i for i in range(a, b + 1) if ss - .02 <= words[i][1] <= se + .02]
+        if not ids or se - ss < .15: continue
+        segs.append((ids[0], ids[-1], ss, se, off)); off += se - ss
 DUR = off
+json.dump([[s_, e_, o_] for _, _, s_, e_, o_ in segs], open(f'{OUTD}/{NAME}_segs.json', 'w'))
 cut = f'{OUTD}/{NAME}_cut.mp4'
 if not os.path.exists(cut):
     parts = []; cat = ''
@@ -48,7 +76,7 @@ def tmap(idx):  # word index -> cut timeline start
     raise KeyError(idx)
 def tmap_end(idx):
     for a, b, s, e, o in segs:
-        if a <= idx <= b: return o + words[idx][2] - s
+        if a <= idx <= b: return o + min(words[idx][2], e) - s
 
 # ---------- captions ----------
 fix = {}
@@ -188,9 +216,9 @@ rd = subprocess.Popen(['ffmpeg', '-v', 'error', '-i', cut, '-f', 'rawvideo', '-p
 wr = subprocess.Popen(['ffmpeg', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-crf', '14', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', silent], stdin=subprocess.PIPE)
 # ---------- green-screen mode: person cut out (RVM alpha) over a 2x2 wall of AI charts / articles; alternates with the real room ----------
 ARD = subprocess.Popen(['ffmpeg', '-v', 'error', '-i', C['alpha'], '-f', 'rawvideo', '-pix_fmt', 'gray', '-'], stdout=subprocess.PIPE) if C.get('alpha') else None
-GS_S = C.get('gs_scale', .58); GSP = C.get('gs_imgs', []); TS = 540
+GS_S = 1.0; GSP = C.get('gs_imgs', [])
 def gs_intervals():
-    pat = C.get('gs_pattern', [5.0, 4.0]); t0 = HD; out = []; on = True
+    pat = C.get('gs_pattern', [4.5, 3.5]); t0 = HD; out = []; on = True
     while t0 < DUR:
         d = pat[0] if on else pat[1]
         if on: out.append((t0, min(t0 + d, DUR)))
@@ -199,28 +227,25 @@ def gs_intervals():
 GSI = gs_intervals() if ARD is not None else []
 def in_gs(t): return any(a <= t < b for a, b in GSI)
 _gc = {}
-def gs_img(name):
+def gs_img(name):          # ONE big image blankets the frame: blurred dark copy fills 9:16, the sharp image sits large, high up (behind/above the head)
     if name not in _gc:
-        im = cv2.imread(f'{C["imgs"]}/{name}'); h, w = im.shape[:2]; k = min(500 / w, 490 / h)
+        im = cv2.imread(f'{C["imgs"]}/{name}'); h, w = im.shape[:2]; k = min(1040 / w, 1150 / h)
         sharp = cv2.resize(im, (int(w * k), int(h * k)), interpolation=cv2.INTER_AREA)
-        k2 = max(TS / w, TS / h); big = cv2.resize(im, (int(w * k2) + 1, int(h * k2) + 1), interpolation=cv2.INTER_AREA)
-        y0 = (big.shape[0] - TS) // 2; x0 = (big.shape[1] - TS) // 2
-        fill = (cv2.GaussianBlur(big[y0:y0 + TS, x0:x0 + TS], (0, 0), 20) * .32).astype(np.uint8); _gc[name] = (fill, sharp)
+        k2 = max(W / w, H / h); big = cv2.resize(im, (int(w * k2) + 1, int(h * k2) + 1), interpolation=cv2.INTER_AREA)
+        y0 = (big.shape[0] - H) // 2; x0 = (big.shape[1] - W) // 2
+        fill = (cv2.GaussianBlur(big[y0:y0 + H, x0:x0 + W], (0, 0), 30) * .34).astype(np.uint8); _gc[name] = (fill, sharp)
     return _gc[name]
-def gs_tile(t, idx):
-    per = 2.4; v = t + idx * .6; j = int(v // per); u = (v % per) / per
-    fill, sharp = gs_img(GSP[(j * 4 + idx) % len(GSP)]); out = fill.copy(); h, w = sharp.shape[:2]
-    z = 1.0 + .06 * u; ch, cw = int(h / z), int(w / z); cr = sharp[(h - ch) // 2:(h - ch) // 2 + ch, (w - cw) // 2:(w - cw) // 2 + cw]
-    cr = cv2.resize(cr, (w, h), interpolation=cv2.INTER_LINEAR); y0 = (TS - h) // 2; x0 = (TS - w) // 2
-    out[y0:y0 + h, x0:x0 + w] = cr; cv2.rectangle(out, (x0 - 3, y0 - 3), (x0 + w + 2, y0 + h + 2), (255, 255, 255), 3); return out
-def gs_frame(f, ab, t, z):
-    bg = np.full((H, W, 3), (34, 24, 16), np.uint8)
-    for idx in range(4):
-        r, c = divmod(idx, 2); tl = gs_tile(t, idx); bg[r * TS + 3:(r + 1) * TS - 3, c * TS + 3:(c + 1) * TS - 3] = tl[3:TS - 3, 3:TS - 3]
+def gs_bg(t):
+    per = C.get('gs_per', 2.8); j = int(t // per); u = (t % per) / per
+    fill, sharp = gs_img(GSP[j % len(GSP)]); out = fill.copy(); h, w = sharp.shape[:2]
+    z = 1.0 + .07 * u; ch, cw = int(h / z), int(w / z); cr = cv2.resize(sharp[(h - ch) // 2:(h - ch) // 2 + ch, (w - cw) // 2:(w - cw) // 2 + cw], (w, h), interpolation=cv2.INTER_LINEAR)
+    y0 = 150 if h < 900 else (H - h) // 2; x0 = (W - w) // 2; out[y0:y0 + h, x0:x0 + w] = cr; return out
+def gs_frame(f, ab, t, z):   # whole room removed: you (full size, same zooms) over the single blanket image
+    M = np.float32([[z, 0, 540 - z * 540 + 18 * math.sin(t * .8)], [0, z, 300 - z * 300]])
     am = cv2.resize(np.frombuffer(ab, np.uint8).reshape(960, 540), (W, H), interpolation=cv2.INTER_LINEAR)
-    s = GS_S * (z / ZB); M = np.float32([[s, 0, (W - W * s) / 2], [0, s, H - H * s]])
-    pf = cv2.warpAffine(f, M, (W, H), flags=cv2.INTER_LINEAR); pa = cv2.GaussianBlur(cv2.warpAffine(am, M, (W, H), flags=cv2.INTER_LINEAR), (0, 0), 1.3).astype(np.float32)[..., None] / 255
-    return np.clip(bg * (1 - pa) + pf * pa, 0, 255).astype(np.uint8)
+    pf = cv2.warpAffine(f, M, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+    pa = cv2.GaussianBlur(cv2.warpAffine(am, M, (W, H), flags=cv2.INTER_LINEAR), (0, 0), 1.3).astype(np.float32)[..., None] / 255
+    return np.clip(gs_bg(t) * (1 - pa) + pf * pa, 0, 255).astype(np.uint8)
 last = None
 for k in range(NF):
     raw = rd.stdout.read(W * H * 3)

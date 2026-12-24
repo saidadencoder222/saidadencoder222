@@ -165,13 +165,15 @@ def cover(im, tw, th):
     x = (w - cw) // 2; y = int(np.clip(fy * h - ch / 2, 0, h - ch))
     return cv2.resize(im[y:y + ch, x:x + cw], (tw, th), interpolation=cv2.INTER_AREA)
 anch = sorted([(tmap(c['at']) if c['at'] else 0.0, c['imgs']) for c in C['cards']], key=lambda x: x[0])
-sched = []
-for i, (t0, imgs) in enumerate(anch):
-    t1 = anch[i + 1][0] if i + 1 < len(anch) else DUR + 1
-    s = max(t0, HD);
-    if s >= t1: continue
-    n = max(1, math.ceil((t1 - s) / 3.0)); pl = (t1 - s) / n
-    for k in range(n): sched.append((s + k * pl, s + (k + 1) * pl, imgs[k % len(imgs)]))
+# one unified image timeline for BOTH looks (card above the head / full-frame blanket): a new image every `img_per` s, picked from the pool of the
+# topic being spoken at that moment, and NEVER repeated (falls back to the nearest unused image of another topic).
+sched = []; used = set(); per = C.get('img_per', 2.8); tt = HD
+while tt < DUR + per:
+    ai = max([i for i, (t0, _) in enumerate(anch) if t0 <= tt] or [0])
+    order = anch[ai][1] + [im for j in list(range(ai + 1, len(anch))) + list(range(ai)) for im in anch[j][1]]
+    pick = next((im for im in order if im not in used), None)
+    if pick is None: print('WARNING: out of unique images, repeating'); pick = order[len(sched) % len(order)]
+    used.add(pick); sched.append((tt, tt + per, pick)); tt += per
 CACHE = {}
 def card_img(name):
     if name not in CACHE:
@@ -236,8 +238,8 @@ def gs_img(name):          # ONE big image blankets the frame: blurred dark copy
         fill = (cv2.GaussianBlur(big[y0:y0 + H, x0:x0 + W], (0, 0), 30) * .34).astype(np.uint8); _gc[name] = (fill, sharp)
     return _gc[name]
 def gs_bg(t):
-    per = C.get('gs_per', 2.8); j = int(t // per); u = (t % per) / per
-    fill, sharp = gs_img(GSP[j % len(GSP)]); out = fill.copy(); h, w = sharp.shape[:2]
+    cur = next((x for x in sched if x[0] <= t < x[1]), sched[-1]); u = min((t - cur[0]) / (cur[1] - cur[0]), 1.0)
+    fill, sharp = gs_img(cur[2]); out = fill.copy(); h, w = sharp.shape[:2]
     z = 1.0 + .07 * u; ch, cw = int(h / z), int(w / z); cr = cv2.resize(sharp[(h - ch) // 2:(h - ch) // 2 + ch, (w - cw) // 2:(w - cw) // 2 + cw], (w, h), interpolation=cv2.INTER_LINEAR)
     y0 = 150 if h < 900 else (H - h) // 2; x0 = (W - w) // 2; out[y0:y0 + h, x0:x0 + w] = cr; return out
 def gs_frame(f, ab, t, z):   # whole room removed: you (full size, same zooms) over the single blanket image

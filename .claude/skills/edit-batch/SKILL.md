@@ -48,3 +48,8 @@ Info imagery: OWID charts `https://ourworldindata.org/grapher/<slug>.png?imWidth
 - Whisper merges false starts into one stretched word (any word > 0.7 s is suspect: `to` 1.9 s, `people` 1.6 s). Always list words with duration > 0.7 s, re-transcribe that window with `condition_on_previous_text=False` + an `initial_prompt` of the suspected repeat, then fix with `drop_t` [[t0,t1],...] (exact cut) and `patch_words` [[i,j,[[w,s,e],...]]] (same-length re-timing so captions stay right).
 - Cut a weak opener when asked ("Alright, listen up"): start `keep` at the first strong word. Hook text follows the user's own claim.
 - Matte the CLIP once; when keep ranges change, remap the alpha with trim/concat (new segments are sub-ranges of the old ones) instead of re-matting (~10 min).
+
+## Images must MATCH the words and NEVER repeat (user rule)
+- Split the script into beats (anchor word idx). Each beat gets its own pool of REAL, on-topic images (data chart for the claim, the actual product/page being named, a reference article). `render.py` now builds one image timeline (new image every `img_per` 2.8 s for both the card and the full-frame blanket), takes the next UNUSED image from the current beat's pool, and falls back to another beat's unused image; it prints WARNING if it ever has to repeat. Source at least ~1 image per 2.8 s of video per beat.
+- Bot-walled pages (Wikipedia via Playwright often shows an "Anubis" check, Product Hunt/TAAFT show a verification page) must be dropped after the contact sheet.
+- "Go to the bit that matters": cut warm-up fluff (e.g. "and I'm talking mentally and physically", "and you're going to win this whole year") with a shorter `keep`; keep every claim and CTA.

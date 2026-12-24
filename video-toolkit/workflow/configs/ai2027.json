@@ -9,6 +9,14 @@
  "keep": [
   [
    3,
+   18
+  ],
+  [
+   25,
+   40
+  ],
+  [
+   54,
    55
   ],
   [
@@ -39,57 +47,57 @@
  ],
  "cards": [
   {
-   "at": 0,
+   "at": 3,
    "imgs": [
-    "chart_00.png",
-    "chart_01.png"
+    "r_owid_worry_automated.png",
+    "chart_04.png",
+    "r_shot_wef_jobs.png",
+    "r_shot_wiki_techunemp.png"
    ]
   },
   {
-   "at": 74,
+   "at": 14,
    "imgs": [
+    "chart_05.png",
+    "chart_00.png",
+    "shot_ai_index.png"
+   ]
+  },
+  {
+   "at": 54,
+   "imgs": [
+    "r_shot_claude_page.png",
     "shot_anthropic_news.png",
+    "r_shot_wiki_crm.png",
+    "r_shot_wiki_chatbot.png",
     "chart_03.png",
-    "chart_04.png"
+    "r_shot_wiki_llm.png",
+    "chart_06.png"
    ]
   },
   {
    "at": 137,
    "imgs": [
-    "shot_batch.png",
-    "shot_importai.png",
-    "shot_ai_index.png"
+    "r_shot_futurepedia.png",
+    "chart_09.png",
+    "r_shot_wiki_benchmark.png",
+    "shot_batch.png"
    ]
   },
   {
    "at": 171,
    "imgs": [
-    "chart_05.png",
-    "chart_07.png",
+    "r_shot_census_btos.png",
+    "r_shot_pew_ai.png",
     "chart_02.png",
-    "shot_wiki_genai.png"
+    "chart_01.png",
+    "chart_07.png",
+    "shot_wiki_genai.png",
+    "shot_importai.png"
    ]
   }
  ],
  "alpha": "/tmp/claude-0/s/835141181652/scratchpad/gs/out/ai2027_alpha.mkv",
- "gs_imgs": [
-  "chart_01.png",
-  "shot_anthropic_news.png",
-  "chart_00.png",
-  "shot_batch.png",
-  "chart_03.png",
-  "shot_ai_index.png",
-  "chart_07.png",
-  "shot_verge_ai.png",
-  "chart_02.png",
-  "shot_importai.png",
-  "chart_05.png",
-  "shot_wiki_genai.png",
-  "chart_04.png",
-  "chart_06.png",
-  "chart_08.png",
-  "chart_09.png"
- ],
  "gs_scale": 0.58,
  "gs_pattern": [
   4.5,

@@ -1,0 +1,117 @@
+{
+ "name": "ai2027",
+ "raw": "/tmp/claude-0/s/835141181652/scratchpad/gs/raw.mp4",
+ "words": "/tmp/claude-0/s/835141181652/scratchpad/gs/words.json",
+ "out": "/tmp/claude-0/s/835141181652/scratchpad/gs/out",
+ "imgs": "/tmp/claude-0/s/835141181652/scratchpad/gs/info",
+ "max_mb": 23.0,
+ "hook_dur": 3.6,
+ "keep": [
+  [
+   0,
+   55
+  ],
+  [
+   60,
+   138
+  ],
+  [
+   151,
+   238
+  ]
+ ],
+ "fix": {
+  "11": "jobs",
+  "121": "Claude"
+ },
+ "hook": [
+  "3 THINGS TO DO",
+  "TO STAY AHEAD",
+  "OF AI IN 2027"
+ ],
+ "hook_size": 78,
+ "hook_y": 130,
+ "emph": [
+  3,
+  54,
+  137,
+  171
+ ],
+ "cards": [
+  {
+   "at": 0,
+   "imgs": [
+    "chart_00.png",
+    "chart_01.png"
+   ]
+  },
+  {
+   "at": 74,
+   "imgs": [
+    "shot_anthropic_news.png",
+    "chart_03.png",
+    "chart_04.png"
+   ]
+  },
+  {
+   "at": 137,
+   "imgs": [
+    "shot_batch.png",
+    "shot_importai.png",
+    "shot_ai_index.png"
+   ]
+  },
+  {
+   "at": 171,
+   "imgs": [
+    "chart_05.png",
+    "chart_07.png",
+    "chart_02.png",
+    "shot_wiki_genai.png"
+   ]
+  }
+ ],
+ "alpha": "/tmp/claude-0/s/835141181652/scratchpad/gs/out/ai2027_alpha.mkv",
+ "gs_imgs": [
+  "chart_01.png",
+  "shot_anthropic_news.png",
+  "chart_00.png",
+  "shot_batch.png",
+  "chart_03.png",
+  "shot_ai_index.png",
+  "chart_07.png",
+  "shot_verge_ai.png",
+  "chart_02.png",
+  "shot_importai.png",
+  "chart_05.png",
+  "shot_wiki_genai.png",
+  "chart_04.png",
+  "chart_06.png",
+  "chart_08.png",
+  "chart_09.png"
+ ],
+ "gs_scale": 0.58,
+ "gs_pattern": [
+  5.0,
+  3.6
+ ],
+ "hook_font": "/home/user/saidadencoder222/video-toolkit/workflow/fonts/CrimsonPro.ttf",
+ "hook_axes": [
+  700
+ ],
+ "hook_color": [
+  226,
+  255,
+  252
+ ],
+ "cap_font": "/home/user/saidadencoder222/video-toolkit/workflow/fonts/CrimsonPro.ttf",
+ "cap_axes": [
+  700
+ ],
+ "cap_size": 58,
+ "cap_color": [
+  255,
+  255,
+  255
+ ]
+}

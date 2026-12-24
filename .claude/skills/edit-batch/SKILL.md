@@ -38,3 +38,7 @@ User's reference photo = **Luxena** (tall, high-contrast Didone caps, "best seri
 
 - Breaths / room noise between words sound bad once the compressor lifts them: `render.py` ducks everything outside the word timings by -20 dB (smooth 70 ms ramps, gaps < 0.22 s left natural) BEFORE the compressor. Config `duck_db` to change.
 - Hook lines must be short (<= ~17 chars) so the heavy font stays big; 3-4 lines, `hook_y` 70-130 so it never touches the head.
+
+## Green-screen mode (AI-info videos)  [added]
+Config adds `alpha` (RVM matte of the CUT clip), `gs_imgs` (pool), `gs_scale` .58, `gs_pattern` [GS s, normal s]. Steps: (1) `render.py CFG.json cutonly` -> `*_cut.mp4`; (2) `matte.py CUT.mp4 ALPHA.mkv` (RVM onnx from github release `rvm_mobilenetv3_fp32.onnx`, ~1.7 fps CPU: run it in the background while fetching images); (3) render. GS segments = person cut out, scaled .58, bottom-centre, over a 2x2 wall of changing real AI charts/pages; normal segments = real room + photo card. Hook = cream CAPS 78 px; captions white 58 px.
+Info imagery: OWID charts `https://ourworldindata.org/grapher/<slug>.png?imWidth=1600&imHeight=900` (CC BY, credit "Our World in Data" in the reply) + Playwright (node) screenshots of public AI news pages (`shots.js`, `charts.js`). Check blank/cookie-wall shots on a contact sheet and drop them. Never invent stats; only show real charts/pages.

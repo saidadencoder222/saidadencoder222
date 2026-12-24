@@ -40,6 +40,7 @@ if not os.path.exists(cut):
     fc = ';'.join(parts) + f';{cat}concat=n={len(segs)}:v=1:a=1[v][a]'
     subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', C['raw'], '-filter_complex', fc, '-map', '[v]', '-map', '[a]', '-c:v', 'libx264', '-crf', '12', '-preset', 'veryfast', '-r', str(FPS), '-c:a', 'aac', '-b:a', '256k', cut], check=True)
 NF = int(DUR * FPS)
+if len(sys.argv) > 2 and sys.argv[2] == 'cutonly': print('cut', f'{DUR:.1f}s'); sys.exit(0)
 
 def tmap(idx):  # word index -> cut timeline start
     for a, b, s, e, o in segs:
@@ -185,6 +186,41 @@ def zoom_at(t):
 silent = f'{OUTD}/{NAME}_silent.mp4'
 rd = subprocess.Popen(['ffmpeg', '-v', 'error', '-i', cut, '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-'], stdout=subprocess.PIPE)
 wr = subprocess.Popen(['ffmpeg', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-crf', '14', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', silent], stdin=subprocess.PIPE)
+# ---------- green-screen mode: person cut out (RVM alpha) over a 2x2 wall of AI charts / articles; alternates with the real room ----------
+ARD = subprocess.Popen(['ffmpeg', '-v', 'error', '-i', C['alpha'], '-f', 'rawvideo', '-pix_fmt', 'gray', '-'], stdout=subprocess.PIPE) if C.get('alpha') else None
+GS_S = C.get('gs_scale', .58); GSP = C.get('gs_imgs', []); TS = 540
+def gs_intervals():
+    pat = C.get('gs_pattern', [5.0, 4.0]); t0 = HD; out = []; on = True
+    while t0 < DUR:
+        d = pat[0] if on else pat[1]
+        if on: out.append((t0, min(t0 + d, DUR)))
+        t0 += d; on = not on
+    return out
+GSI = gs_intervals() if ARD is not None else []
+def in_gs(t): return any(a <= t < b for a, b in GSI)
+_gc = {}
+def gs_img(name):
+    if name not in _gc:
+        im = cv2.imread(f'{C["imgs"]}/{name}'); h, w = im.shape[:2]; k = min(500 / w, 490 / h)
+        sharp = cv2.resize(im, (int(w * k), int(h * k)), interpolation=cv2.INTER_AREA)
+        k2 = max(TS / w, TS / h); big = cv2.resize(im, (int(w * k2) + 1, int(h * k2) + 1), interpolation=cv2.INTER_AREA)
+        y0 = (big.shape[0] - TS) // 2; x0 = (big.shape[1] - TS) // 2
+        fill = (cv2.GaussianBlur(big[y0:y0 + TS, x0:x0 + TS], (0, 0), 20) * .32).astype(np.uint8); _gc[name] = (fill, sharp)
+    return _gc[name]
+def gs_tile(t, idx):
+    per = 2.4; v = t + idx * .6; j = int(v // per); u = (v % per) / per
+    fill, sharp = gs_img(GSP[(j * 4 + idx) % len(GSP)]); out = fill.copy(); h, w = sharp.shape[:2]
+    z = 1.0 + .06 * u; ch, cw = int(h / z), int(w / z); cr = sharp[(h - ch) // 2:(h - ch) // 2 + ch, (w - cw) // 2:(w - cw) // 2 + cw]
+    cr = cv2.resize(cr, (w, h), interpolation=cv2.INTER_LINEAR); y0 = (TS - h) // 2; x0 = (TS - w) // 2
+    out[y0:y0 + h, x0:x0 + w] = cr; cv2.rectangle(out, (x0 - 3, y0 - 3), (x0 + w + 2, y0 + h + 2), (255, 255, 255), 3); return out
+def gs_frame(f, ab, t, z):
+    bg = np.full((H, W, 3), (34, 24, 16), np.uint8)
+    for idx in range(4):
+        r, c = divmod(idx, 2); tl = gs_tile(t, idx); bg[r * TS + 3:(r + 1) * TS - 3, c * TS + 3:(c + 1) * TS - 3] = tl[3:TS - 3, 3:TS - 3]
+    am = cv2.resize(np.frombuffer(ab, np.uint8).reshape(960, 540), (W, H), interpolation=cv2.INTER_LINEAR)
+    s = GS_S * (z / ZB); M = np.float32([[s, 0, (W - W * s) / 2], [0, s, H - H * s]])
+    pf = cv2.warpAffine(f, M, (W, H), flags=cv2.INTER_LINEAR); pa = cv2.GaussianBlur(cv2.warpAffine(am, M, (W, H), flags=cv2.INTER_LINEAR), (0, 0), 1.3).astype(np.float32)[..., None] / 255
+    return np.clip(bg * (1 - pa) + pf * pa, 0, 255).astype(np.uint8)
 last = None
 for k in range(NF):
     raw = rd.stdout.read(W * H * 3)
@@ -192,10 +228,16 @@ for k in range(NF):
     f = np.frombuffer(raw, np.uint8).reshape(H, W, 3); last = raw; t = k / FPS
     f = grade(f)
     z = zoom_at(t)
-    M = np.float32([[z, 0, 540 - z * 540 + 18 * math.sin(t * .8)], [0, z, 300 - z * 300]])
-    f = cv2.warpAffine(f, M, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+    gs = False
+    if ARD is not None:
+        ab = ARD.stdout.read(540 * 960); gs = in_gs(t) and len(ab) == 540 * 960
+    if gs: f = gs_frame(f, ab, t, z)
+    else:
+        M = np.float32([[z, 0, 540 - z * 540 + 18 * math.sin(t * .8)], [0, z, 300 - z * 300]])
+        f = cv2.warpAffine(f, M, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
     f = (f.astype(np.float32) * (1 - BAND)).astype(np.uint8)
-    if t < HD:
+    if gs: pass
+    elif t < HD:
         f = (f.astype(np.float32) * (1 - SCRIM)).astype(np.uint8); draw_hook(f, t)
     else:
         cur = next((s for s in sched if s[0] <= t < s[1]), sched[-1]); u = t - cur[0]
@@ -207,7 +249,7 @@ for k in range(NF):
         x0 = (W - nw) // 2; y0 = CY0 + (ch - nh) // 2
         roi = f[y0:y0 + nh, x0:x0 + nw]; f[y0:y0 + nh, x0:x0 + nw] = (roi * (1 - a) + card * a).astype(np.uint8)
         draw_cap(f, t)
-    if t < HD: draw_cap(f, t)
+    if t < HD or gs: draw_cap(f, t)
     wr.stdin.write(np.ascontiguousarray(f).tobytes())
 wr.stdin.close(); wr.wait(); rd.kill()
 
